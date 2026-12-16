@@ -12,14 +12,86 @@ export default function App(){
  const [upload,setUpload]=useState<File|null>(null);
  useEffect(()=>{if(!supabase){setLoading(false);return;}supabase.auth.getSession().then(({data})=>{setSession(data.session);setLoading(false)});const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>setSession(s));return()=>subscription.unsubscribe()},[]);
  useEffect(()=>{if(session)load()},[session]);
- async function load(){if(!supabase||!session)return;setBusy(true);try{
-  const {data:members}=await supabase.from('household_members').select('household_id,households(*)').eq('user_id',session.user.id).limit(1);
-  const linkedHousehold=members?.[0]?.households;const h=(Array.isArray(linkedHousehold)?linkedHousehold[0]:linkedHousehold) as Row|null|undefined;setHousehold(h||null);
-  if(!h){setRows({quotes:[],expenses:[],loans:[],companies:[],documents:[],budget_items:[],builder_contracts:[],builder_calls:[],reserved_works:[]});return;}
-  const tables=['quotes','expenses','loans','companies','documents','budget_items','builder_contracts','builder_calls','reserved_works'] as const;
-  const db=supabase as any;const results=await Promise.all(tables.map((t:string)=>db.from(t).select('*').eq('household_id',h.id).order('created_at',{ascending:false})));
-  const next:Record<string,Row[]>={};tables.forEach((t,i)=>{if(results[i].error)throw results[i].error;next[t]=results[i].data||[]});setRows(next);
- }catch(e:any){setNotice(e.message||'Erreur de chargement')}finally{setBusy(false)}}
+
+async function load() {
+  if (!supabase || !session) return;
+
+  setBusy(true);
+
+  try {
+    // 1. Récupérer l'espace associé au compte
+    const { data: member, error: memberError } = await supabase
+      .from('household_members')
+      .select('household_id')
+      .eq('user_id', session.user.id)
+      .limit(1)
+      .maybeSingle();
+
+    if (memberError) throw memberError;
+
+    if (!member?.household_id) {
+      setHousehold(null);
+      setNotice("Aucun espace n'est associé à ce compte.");
+      return;
+    }
+
+    // 2. Récupérer les informations de cet espace
+    const { data: h, error: householdError } = await supabase
+      .from('households')
+      .select('*')
+      .eq('id', member.household_id)
+      .maybeSingle();
+
+    if (householdError) throw householdError;
+
+    if (!h) {
+      setHousehold(null);
+      setNotice("L'espace associé au compte est introuvable ou inaccessible.");
+      return;
+    }
+
+    setHousehold(h);
+
+    // 3. Charger les données de l'espace
+    const tables = [
+      'quotes',
+      'expenses',
+      'loans',
+      'companies',
+      'documents',
+      'budget_items',
+      'builder_contracts',
+      'builder_calls',
+      'reserved_works'
+    ] as const;
+
+    const db = supabase as any;
+
+    const results = await Promise.all(
+      tables.map((t: string) =>
+        db.from(t)
+          .select('*')
+          .eq('household_id', h.id)
+          .order('created_at', { ascending: false })
+      )
+    );
+
+    const next: Record<string, Row[]> = {};
+
+    tables.forEach((t, i) => {
+      if (results[i].error) throw results[i].error;
+      next[t] = results[i].data || [];
+    });
+
+    setRows(next);
+
+  } catch (e: any) {
+    setNotice(e.message || "Erreur de chargement de l'espace.");
+  } finally {
+    setBusy(false);
+  }
+}
+
  async function auth(e:React.FormEvent){e.preventDefault();if(!supabase)return;setBusy(true);setNotice('');try{if(authMode==='signup'){const {error}=await supabase.auth.signUp({email,password});if(error)throw error;setNotice('Compte créé. Vérifiez votre e-mail si la confirmation est activée, puis connectez-vous.');}else{const {error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;}}catch(e:any){setNotice(e.message)}finally{setBusy(false)}}
  async function createHousehold(){if(!supabase||!session)return;const name=prompt('Nom du projet','Ma maison');if(!name)return;setBusy(true);try{const {data,error}=await supabase.rpc('create_household',{household_name:name});if(error)throw error;await load();setNotice('Espace partagé créé. Vous pourrez inviter le second utilisateur depuis le menu latéral après la création de son compte.')}catch(e:any){setNotice(e.message)}finally{setBusy(false)}}
  async function inviteMember(){if(!supabase||!household)return;const memberEmail=prompt('Adresse e-mail du second utilisateur');if(!memberEmail)return;setBusy(true);try{const {error}=await supabase.rpc('add_household_member',{member_email:memberEmail.trim()});if(error)throw error;setNotice('Utilisateur ajouté à votre espace. Il peut maintenant se connecter avec son propre compte.')}catch(e:any){setNotice(e.message)}finally{setBusy(false)}}

@@ -456,48 +456,70 @@ const roomImages:Record<string,string>={
 };
 
     return (
-      <div key={room} style={{marginBottom:'26px'}}>
-        <div style={{
-          display:'flex',
-          alignItems:'center',
-          gap:'12px',
-          marginBottom:'14px'
-        }}>
-          <div style={{
-            width:'48px',
-            height:'48px',
-            borderRadius:'14px',
-            background:'#e8eee7',
-            display:'flex',
-            alignItems:'center',
-            justifyContent:'center',
-            fontSize:'25px'
-          }}>
-            <img   src={roomImages[room]||roomImages['Autres']}   alt={room}   style={{width:'100%',height:'130px',objectFit:'cover',borderRadius:'12px'}} />
-          </div>
-          <div style={{flex:1}}>
-            <h3 style={{margin:'0 0 4px'}}>{room}</h3>
-            <p style={{margin:0,fontSize:'13px',color:'#879786'}}>
-              {works.length} travail{works.length>1?'s':''} · {completed} terminé{completed>1?'s':''}
-            </p>
-          </div>
-          <strong style={{color:'#52665a'}}>{progress}%</strong>
-        </div>
 
-        <div style={{
-          height:'7px',
-          background:'#e9e8df',
-          borderRadius:'10px',
-          overflow:'hidden',
-          marginBottom:'14px'
-        }}>
-          <div style={{
-            width:`${progress}%`,
-            height:'100%',
-            background:'#879786',
-            borderRadius:'10px'
-          }}/>
-        </div>
+<div key={room} style={{marginBottom:'26px'}}>
+  <div style={{
+    position:'relative',
+    height:'190px',
+    borderRadius:'16px',
+    overflow:'hidden',
+    marginBottom:'14px',
+    boxShadow:'0 4px 12px rgba(0,0,0,0.10)'
+  }}>
+    <img
+      src={roomImages[room]||roomImages['Autres']}
+      alt={room}
+      style={{
+        width:'100%',
+        height:'100%',
+        objectFit:'cover',
+        display:'block'
+      }}
+    />
+    <div style={{
+      position:'absolute',
+      inset:0,
+      background:'linear-gradient(transparent,rgba(0,0,0,0.65))'
+    }}/>
+    <div style={{
+      position:'absolute',
+      bottom:'16px',
+      left:'18px',
+      right:'18px',
+      display:'flex',
+      alignItems:'center',
+      justifyContent:'space-between',
+      color:'white'
+    }}>
+      <div>
+        <h3 style={{margin:'0 0 5px',fontSize:'23px',color:'white'}}>{room}</h3>
+        <p style={{margin:0,fontSize:'13px',color:'white'}}>
+          {works.length} travail{works.length>1?'s':''} · {completed} terminé{completed>1?'s':''}
+        </p>
+      </div>
+      <strong style={{
+        fontSize:'20px',
+        background:'rgba(255,255,255,0.2)',
+        padding:'9px 13px',
+        borderRadius:'12px'
+      }}>{progress}%</strong>
+    </div>
+  </div>
+
+  <div style={{
+    height:'7px',
+    background:'#e9e8df',
+    borderRadius:'10px',
+    overflow:'hidden',
+    marginBottom:'14px'
+  }}>
+    <div style={{
+      width:`${progress}%`,
+      height:'100%',
+      background:'#879786',
+      borderRadius:'10px'
+    }}/>
+  </div>
 
         <div className="cards-grid">
           {works.map((work:Row)=> {

@@ -368,44 +368,37 @@ table="reserved_works"/></div></>}
 </label><button className="danger-icon" onClick={()=>removeDocument(d)}><Trash2 size={16}/></button></div></div>)}{!rows.documents.length&&<div className="empty">Aucun document importé.</div>}</div></div></>}
  <footer>Maison Pilot · Vos données sont hébergées dans votre espace privé Supabase.</footer></main>
  {modal&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setModal('')}}><form className="modal" onSubmit={save}><div className="modal-head"><h2>{editId ? 'Modifier ' : 'Nouveau '}{modal==='quotes'?'devis':modal==='expenses'?'facture / dépense':modal==='budget_items'?'poste budgétaire':modal==='builder_contracts'?'contrat CCMI':modal==='builder_calls'?'appel de fonds':modal==='reserved_works'?'travail réservé':modal==='diy_works'?'travail personnel':'prêt'}</h2><button type="button" className="icon-btn" onClick={()=>setModal('')}><X/></button></div>
-  {modal==='diy_works'&&<>
-  <Field label="Nom du travail">
-    <input value={form.title||''} onChange={e=>setForm({...form,title:e.target.value})} required />
-  </Field>
 
-  <Field label="Description">
-    <textarea value={form.description||''} onChange={e=>setForm({...form,description:e.target.value})} />
-  </Field>
-
-  <Field label="Pièce concernée">
-    <select value={form.room||'Autres'} onChange={e=>setForm({...form,room:e.target.value})}>
-      {diyRooms.map(room=><option key={room} value={room}>{room}</option>)}
-    </select>
-  </Field>
-
-  <Field label="Statut">
-    <select value={form.status||'to_do'} onChange={e=>setForm({...form,status:e.target.value})}>
-      <option value="to_do">À faire</option>
-      <option value="in_progress">En cours</option>
-      <option value="done">Terminé</option>
-    </select>
-  </Field>
-
-  <Field label="Date prévue">
-    <input type="date" value={form.planned_date||''} onChange={e=>setForm({...form,planned_date:e.target.value||null})} />
-  </Field>
-
-  <Field label="Date de réalisation">
-    <input type="date" value={form.completed_date||''} onChange={e=>setForm({...form,completed_date:e.target.value||null})} />
-  </Field>
-
-  <Field label="Devis associé">
-    <select value={form.quote_id||''} onChange={e=>setForm({...form,quote_id:e.target.value||null})}>
-      <option value="">Aucun devis associé</option>
-      {(rows.quotes||[]).map(q=><option key={q.id} value={q.id}>{q.company_name||q.reference||'Devis'} — {money(Number(q.total_ttc||0))}</option>)}
-    </select>
-  </Field>
+{modal==='diy_works'&&<>
+  <Field label="Nom du travail" name="title" form={form} set={setForm} required/>
+  <Field label="Description" name="description" form={form} set={setForm}/>
+  <SelectField label="Pièce concernée" name="room" options={diyRooms} form={form} set={setForm}/>
+  <SelectField
+    label="Statut"
+    name="status"
+    options={['to_do','in_progress','done']}
+    labels={{to_do:'À faire',in_progress:'En cours',done:'Terminé'}}
+    form={form}
+    set={setForm}
+  />
+  <Field label="Date prévue" name="planned_date" type="date" form={form} set={setForm}/>
+  <Field label="Date de réalisation" name="completed_date" type="date" form={form} set={setForm}/>
+  <SelectField
+    label="Devis associé"
+    name="quote_id"
+    options={['',...(rows.quotes||[]).map((q:Row)=>q.id)]}
+    labels={{
+      '':'Aucun devis associé',
+      ...Object.fromEntries((rows.quotes||[]).map((q:Row)=>[
+        q.id,
+        `${q.company_name||q.reference||'Devis'} — ${money(Number(q.total_ttc||0))}`
+      ]))
+    }}
+    form={form}
+    set={setForm}
+  />
 </>}
+
   {modal==='quotes'&&<><Field label="Entreprise" name="company_name" form={form} set={setForm} required/><Field label="Intitulé / référence" name="reference" form={form} set={setForm}/><SelectField label="Corps de métier" name="category" options={categories} form={form} set={setForm}/><Field label="Date du devis" name="quote_date" type="date" form={form} set={setForm}/><Field label="Montant TTC (€)" name="total_ttc" type="number" form={form} set={setForm} required/><SelectField label="Statut" name="status" options={['received','accepted','rejected']} labels={statusLabels} form={form} set={setForm}/></>}{modal==='expenses'&&<><Field label="Entreprise" name="company_name" form={form} set={setForm}/><Field label="Libellé / référence facture" name="reference" form={form} set={setForm} required/><SelectField label="Corps de métier" name="category" options={categories} form={form} set={setForm}/><Field label="Date de facture" name="invoice_date" type="date" form={form} set={setForm}/><Field label="Date d'échéance" name="due_date" type="date" form={form} set={setForm}/><Field label="Montant TTC (€)" name="total_ttc" type="number" form={form} set={setForm} required/><Field label="Montant déjà payé (€)" name="amount_paid" type="number" form={form} set={setForm}/><SelectField label="Statut" name="status" options={['pending','partial','paid']} labels={statusLabels} form={form} set={setForm}/></>}{modal==='budget_items'&&<><SelectField label="Corps de métier" name="category" options={categories} form={form} set={setForm}/><Field label="Détail du poste" name="label" form={form} set={setForm} required/><Field label="Budget prévisionnel TTC (€)" name="planned_amount" type="number" form={form} set={setForm} required/><Field label="Notes" name="notes" form={form} set={setForm}/></>}{modal==='loans'&&<><Field label="Nom du prêt" name="name" form={form} set={setForm} required/><SelectField label="Type de prêt" name="loan_type" options={['Prêt immobilier','Prêt terrain','Prêt à taux zéro','Prêt travaux','Autre']} form={form} set={setForm}/><Field label="Montant initial (€)" name="initial_amount" type="number" form={form} set={setForm} required/><Field label="Capital restant dû (€)" name="remaining_capital" type="number" form={form} set={setForm} required/><Field label="Taux nominal annuel (%)" name="annual_rate" type="number" form={form} set={setForm}/><Field label="Durée (mois)" name="duration_months" type="number" form={form} set={setForm}/><Field label="Mensualité hors assurance (€)" name="monthly_payment" type="number" form={form} set={setForm}/><Field label="Assurance mensuelle (€)" name="insurance_monthly" type="number" form={form} set={setForm}/><Field label="Date de début" name="start_date" type="date" form={form} set={setForm}/><Field label="Fin estimée" name="end_date" type="date" form={form} set={setForm}/><Field label="Prochaine échéance" name="next_payment_date" type="date" form={form} set={setForm}/></>}{modal==='builder_contracts'&&<><Field label="Nom du constructeur" name="builder_name" form={form} set={setForm} required/><Field label="Référence du contrat CCMI" name="contract_reference" form={form} set={setForm}/><Field label="Prix total du contrat TTC (€)" name="contract_price" type="number" form={form} set={setForm} required/><Field label="Dépôt de garantie déjà versé (€)" name="deposit_paid" type="number" form={form} set={setForm}/><Field label="Date de signature" name="contract_date" type="date" form={form} set={setForm}/><Field label="Date prévisionnelle de livraison" name="expected_delivery_date" type="date" form={form} set={setForm}/><Field label="Notes / avenants" name="notes" form={form} set={setForm}/></>}{modal==='builder_calls'&&<><SelectField label="Étape du chantier" name="stage" options={['Ouverture du chantier','Achèvement des fondations','Achèvement des murs','Mise hors d’eau','Achèvement des cloisons et mise hors d’air','Achèvement des équipements','Réception des travaux','Autre']} form={form} set={setForm}/><Field label="Pourcentage cumulé indiqué au contrat (%)" name="milestone_rate" type="number" form={form} set={setForm}/><Field label="Montant de l'appel TTC (€)" name="amount_due" type="number" form={form} set={setForm} required/><Field label="Montant déjà réglé (€)" name="amount_paid" type="number" form={form} set={setForm}/><Field label="Date d'exigibilité" name="due_date" type="date" form={form} set={setForm}/><SelectField label="Prêt associé (déblocage)" name="loan_id" options={["",...rows.loans.map((l:Row)=>l.id)]} labels={{"":"Aucun prêt associé",...Object.fromEntries(rows.loans.map((l:Row)=>[l.id,l.name]))}} form={form} set={setForm}/><SelectField label="Statut" name="status" options={['planned','partial','paid']} labels={{planned:'À régler',partial:'Partiellement payé',paid:'Payé'}} form={form} set={setForm}/><SelectField label="Justificatif associé" name="document_id" options={["",...rows.documents.map((d:Row)=>d.id)]} labels={{"":"Aucun document associé",...Object.fromEntries(rows.documents.map((d:Row)=>[d.id,d.file_name]))}} form={form} set={setForm}/><Field label="Référence du déblocage bancaire / notes" name="notes" form={form} set={setForm}/></>}{modal==='reserved_works'&&<><Field label="Intitulé du travail" name="label" form={form} set={setForm} required/><Field label="Description / pièces concernées" name="description" form={form} set={setForm}/><Field label="Budget estimé (€)" name="estimated_budget" type="number" form={form} set={setForm}/><Field label="Coût des matériaux (€)" name="materials_cost" type="number" form={form} set={setForm}/><Field label="Coût main-d'œuvre / sous-traitance (€)" name="labor_cost" type="number" form={form} set={setForm}/><Field label="Autres dépenses réelles (€)" name="actual_amount" type="number" form={form} set={setForm}/><Field label="Fournisseur / entreprise" name="supplier_name" form={form} set={setForm}/><SelectField label="Avancement" name="status" options={['to_do','in_progress','done']} labels={{to_do:'À faire',in_progress:'En cours',done:'Terminé'}} form={form} set={setForm}/><Field label="Date prévue" name="planned_date" type="date" form={form} set={setForm}/><SelectField label="Facture / justificatif associé" name="document_id" options={["",...rows.documents.map((d:Row)=>d.id)]} labels={{"":"Aucun document associé",...Object.fromEntries(rows.documents.map((d:Row)=>[d.id,d.file_name]))}} form={form} set={setForm}/><Field label="Notes" name="notes" form={form} set={setForm}/></>}<div className="modal-actions"><button type="button" className="secondary" onClick={()=>setModal('')}>Annuler</button><button className="primary" disabled={busy}>{busy?'Enregistrement…':'Enregistrer'}</button></div></form></div>}
  {editingDocument&&<div className="modal-backdrop">
   <div className="modal">

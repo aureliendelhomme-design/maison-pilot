@@ -410,18 +410,26 @@ table="reserved_works"/></div></>}
 
 
 {section==='diy'&&(()=>{
-  const roomImages:Record<string,string>={
-    'Cuisine':'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=800&q=80',
-    'Salon / séjour':'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=800&q=80',
-    'Chambre 1':'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=800&q=80',
-    'Chambre 2':'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=800&q=80',
-    'Chambre 3':'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=800&q=80',
-    'Salle de bain':'https://images.unsplash.com/photo-1620626011761-996317b8d101?w=800&q=80',
-    'WC':'https://images.unsplash.com/photo-1620626011761-996317b8d101?w=800&q=80',
-    'Garage':'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800&q=80',
-    'Extérieur':'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800&q=80',
-    'Autres':'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=800&q=80'
-  };
+  
+const roomImages:Record<string,string>={
+  'Cuisine':'/images/cuisine.jpg',
+  'Cellier':'/images/cellier.jpg',
+  'Garage':'/images/garage.jpg',
+  'Jardin':'/images/jardin.jpg',
+  'Extérieur':'/images/jardin.jpg',
+  'Chambre parentale':'/images/chambre-parentale.jpg',
+  'Chambre enfant 1':'/images/chambre-enfant-1.jpg',
+  'Chambre enfant 2':'/images/chambre-enfant-2.jpg',
+  'Chambre 1':'/images/chambre-parentale.jpg',
+  'Chambre 2':'/images/chambre-enfant-1.jpg',
+  'Chambre 3':'/images/chambre-enfant-2.jpg',
+  'Salle d’eau':'/images/salle-eau.jpg',
+  'Salle de bain':'/images/salle-eau.jpg',
+  'WC':'/images/wc.jpg',
+  'Salon / salle à manger':'/images/salon-salle-a-manger.jpg',
+  'Salon / séjour':'/images/salon-salle-a-manger.jpg',
+  'Autres':'/images/salon-salle-a-manger.jpg'
+};
 
   const allWorks=rows.diy_works||[];
   const rooms=diyRooms;

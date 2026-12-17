@@ -428,8 +428,7 @@ const roomImages:Record<string,string>={
   'Salle de bain':'/images/salle-eau.jpg',
   'WC':'/images/wc.jpg',
   'Salon / salle à manger':'/images/salon-salle-a-manger.jpg',
-  'Salon / séjour':'/images/salon-salle-a-manger.jpg',
-  'Salon / salle à manger':'/images/salon-salle-a-manger.jpg'
+  'Salon / séjour':'/images/salon-salle-a-manger.jpg'
 };
 
   const allWorks=rows.diy_works||[];
@@ -499,7 +498,7 @@ const roomImages:Record<string,string>={
                 >
                   <div style={{position:'relative',height:'155px'}}>
                     <img
-                      src={roomImages[room]||roomImages['Autres']}
+                      src={roomImages[room]||roomImages['Salon / salle à manger']}
                       alt={room}
                       style={{width:'100%',height:'100%',objectFit:'cover',display:'block'}}
                     />
@@ -577,7 +576,7 @@ const roomImages:Record<string,string>={
             marginBottom:'22px'
           }}>
             <img
-              src={roomImages[selectedDiyRoom]||roomImages['Autres']}
+              src={roomImages[selectedDiyRoom]||roomImages['Salon / salle à manger']}
               alt={selectedDiyRoom}
               style={{width:'100%',height:'100%',objectFit:'cover'}}
             />

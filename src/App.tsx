@@ -265,19 +265,20 @@ const documentCategories = [
   'Assurances',
   'Autres'
 ];
-
+ 
 const diyRooms = [
   'Cuisine',
-  'Salon / séjour',
-  'Chambre 1',
-  'Chambre 2',
-  'Chambre 3',
-  'Salle de bain',
-  'WC',
+  'Cellier',
   'Garage',
-  'Extérieur',
-  'Autres'
+  'Jardin',
+  'Chambre parentale',
+  'Chambre enfant 1',
+  'Chambre enfant 2',
+  'Salle d’eau',
+  'WC',
+  'Salon / salle à manger'
 ];
+
  async function openDoc(doc:Row){if(!supabase)return;const {data,error}=await supabase.storage.from('house-documents').createSignedUrl(doc.storage_path,60);if(error)setNotice(error.message);else window.open(data.signedUrl,'_blank','noopener')}
  async function updateBudget(){if(!supabase||!household)return;const v=prompt('Budget global TTC (€)',String(budget||''));if(v===null)return;const {error}=await supabase.from('households').update({budget_total:Number(v)}).eq('id',household.id);if(error)setNotice(error.message);else load()}
  async function generateCcmIPlan(){if(!supabase||!household)return;if(rows.builder_calls.length){setNotice('Un échéancier existe déjà : supprimez-le ou complétez-le manuellement pour éviter les doublons.');return;}const contract=rows.builder_contracts[0];if(!contract){setNotice('Enregistrez d’abord votre contrat CCMI et son prix.');return;}if(!confirm('Créer une trame CCMI standard à partir du prix du contrat ? Les montants seront calculés automatiquement et resteront modifiables. Vérifiez que votre contrat ne relève pas du régime spécifique des éléments préfabriqués.'))return;const stages=[['Ouverture du chantier',15],['Achèvement des fondations',25],['Achèvement des murs',40],['Mise hors d’eau',60],['Achèvement des cloisons et mise hors d’air',75],['Achèvement des équipements',95],['Réception – solde',100]];let previous=0;const records=stages.map(([stage,rate])=>{const cumulativeAmount=Number(contract.contract_price)*Number(rate)/100;const previousAmount=Number(contract.contract_price)*previous/100;const amount=Math.round(Math.max(0,cumulativeAmount-previousAmount-(Number(rate)===15?Number(contract.deposit_paid||0):0))*100)/100;previous=Number(rate);return {household_id:household.id,stage,milestone_rate:Number(rate),amount_due:amount,amount_paid:0,status:'planned'};});setBusy(true);try{const {error}=await supabase.from('builder_calls').insert(records);if(error)throw error;await load();setNotice('Trame CCMI standard créée. Vérifiez chaque montant et chaque jalon avec votre contrat signé.');}catch(e:any){setNotice(e.message||'Erreur lors de la création de l’échéancier.')}finally{setBusy(false)}}
@@ -428,7 +429,7 @@ const roomImages:Record<string,string>={
   'WC':'/images/wc.jpg',
   'Salon / salle à manger':'/images/salon-salle-a-manger.jpg',
   'Salon / séjour':'/images/salon-salle-a-manger.jpg',
-  'Autres':'/images/salon-salle-a-manger.jpg'
+  'Salon / salle à manger':'/images/salon-salle-a-manger.jpg'
 };
 
   const allWorks=rows.diy_works||[];

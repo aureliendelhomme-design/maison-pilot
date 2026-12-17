@@ -3,11 +3,15 @@ import {supabase,configured,money,date,categories,statusLabels} from './lib';
 import {Home,FileText,Receipt,Landmark,CalendarDays,Building2,FolderOpen,LogOut,Plus,Menu,X,Upload,Trash2,CheckCircle2,AlertCircle,Wallet,ChartNoAxesCombined,HardHat} from 'lucide-react';
 import {ResponsiveContainer,BarChart,Bar,XAxis,YAxis,Tooltip,CartesianGrid} from 'recharts';
 type Row=Record<string,any>;
-const nav=[['dashboard','Tableau de bord',Home],['budget','Budget détaillé',Wallet],['quotes','Devis',FileText],['expenses','Factures & dépenses',Receipt],['loans','Prêts bancaires',Landmark],['schedule','Échéances',CalendarDays],['constructor','Constructeur',HardHat],['companies','Entreprises',Building2],['documents','Documents',FolderOpen]] as const;
+const nav=[['dashboard','Tableau de bord',Home],['budget','Budget détaillé',Wallet],['quotes','Devis',FileText],['expenses','Factures & dépenses',Receipt],['loans','Prêts bancaires',Landmark],['schedule','Échéances',CalendarDays],['constructor','Constructeur',HardHat],['diy','Mes travaux',Home],['companies','Entreprises',Building2],['documents','Documents',FolderOpen]] as const;
 export default function App(){
- const [session,setSession]=useState<any>(null),[loading,setLoading]=useState(true),[section,setSection]=useState('dashboard'),[rows,setRows]=useState<Record<string,Row[]>>({quotes:[],expenses:[],loans:[],companies:[],documents:[],budget_items:[],builder_contracts:[],builder_calls:[],reserved_works:[]}),[household,setHousehold]=useState<any>(null),[modal,setModal]=useState(''),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[mobile,setMobile]=useState(false);
+ const [session,setSession]=useState<any>(null),[loading,setLoading]=useState(true),[section,setSection]=useState('dashboard'),[rows,setRows]=useState<Record<string,Row[]>>({quotes:[],expenses:[],loans:[],companies:[],documents:[],budget_items:[],builder_contracts:[],builder_calls:[],reserved_works:[],diy_works:[]}),[household,setHousehold]=useState<any>(null),[modal,setModal]=useState(''),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[mobile,setMobile]=useState(false);
  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[authMode,setAuthMode]=useState<'login'|'signup'>('login');
  const [form,setForm]=useState<Row>({});
+ const [activeWorkId,setActiveWorkId]=useState<string|null>(null);
+const [materialForm,setMaterialForm]=useState<Row>({});
+const [materialModal,setMaterialModal]=useState(false);
+const [materialEditId,setMaterialEditId]=useState<string|null>(null);
  const [editId,setEditId]=useState<string|null>(null);
  const [expandedLoan,setExpandedLoan]=useState<string|null>(null);
  const [upload,setUpload]=useState<File|null>(null);
@@ -57,17 +61,7 @@ async function load() {
     setHousehold(h);
 
     // 3. Charger les données de l'espace
-    const tables = [
-      'quotes',
-      'expenses',
-      'loans',
-      'companies',
-      'documents',
-      'budget_items',
-      'builder_contracts',
-      'builder_calls',
-      'reserved_works'
-    ] as const;
+   const tables = ['quotes','expenses','loans','companies','documents','budget_items','builder_contracts','builder_calls','reserved_works','diy_works'] as const;
 
     const db = supabase as any;
 
@@ -87,7 +81,7 @@ async function load() {
       next[t] = results[i].data || [];
     });
 
-    setRows(next);
+    const workIds = (next.diy_works || []).map((work: Row) => work.id);  if (workIds.length > 0) {   const { data: materials, error: materialsError } = await db     .from('diy_materials')     .select('*')     .in('work_id', workIds)     .order('created_at', { ascending: true });    if (materialsError) throw materialsError;    next.diy_materials = materials || []; } else {   next.diy_materials = []; }  setRows(next);
 
   } catch (e: any) {
     setNotice(e.message || "Erreur de chargement de l'espace.");
@@ -109,6 +103,11 @@ async function load() {
   if(table==='builder_calls'){['milestone_rate','amount_due','amount_paid'].forEach(k=>payload[k]=Number(payload[k]||0));payload.loan_id=payload.loan_id||null;payload.document_id=payload.document_id||null;}
   if(table==='reserved_works')payload.document_id=payload.document_id||null;
   if(table==='reserved_works'){['estimated_budget','materials_cost','labor_cost','actual_amount'].forEach(k=>payload[k]=Number(payload[k]||0));}
+  if(table==='diy_works'){
+  payload.planned_date=payload.planned_date||null;
+  payload.completed_date=payload.completed_date||null;
+  payload.quote_id=payload.quote_id||null;
+}                                                                                                           
   const query = editId
   ? supabase.from(table).update(payload).eq('id', editId)
   : supabase.from(table).insert(payload);
@@ -255,7 +254,7 @@ async function saveDocumentChanges() {
     setBusy(false);
   }
 }
- const documentCategories=[
+const documentCategories = [
   'Contrat constructeur',
   'Devis',
   'Factures',
@@ -265,17 +264,31 @@ async function saveDocumentChanges() {
   'Assurances',
   'Autres'
 ];
+
+const diyRooms = [
+  'Cuisine',
+  'Salon / séjour',
+  'Chambre 1',
+  'Chambre 2',
+  'Chambre 3',
+  'Salle de bain',
+  'WC',
+  'Garage',
+  'Extérieur',
+  'Autres'
+];
  async function openDoc(doc:Row){if(!supabase)return;const {data,error}=await supabase.storage.from('house-documents').createSignedUrl(doc.storage_path,60);if(error)setNotice(error.message);else window.open(data.signedUrl,'_blank','noopener')}
  async function updateBudget(){if(!supabase||!household)return;const v=prompt('Budget global TTC (€)',String(budget||''));if(v===null)return;const {error}=await supabase.from('households').update({budget_total:Number(v)}).eq('id',household.id);if(error)setNotice(error.message);else load()}
  async function generateCcmIPlan(){if(!supabase||!household)return;if(rows.builder_calls.length){setNotice('Un échéancier existe déjà : supprimez-le ou complétez-le manuellement pour éviter les doublons.');return;}const contract=rows.builder_contracts[0];if(!contract){setNotice('Enregistrez d’abord votre contrat CCMI et son prix.');return;}if(!confirm('Créer une trame CCMI standard à partir du prix du contrat ? Les montants seront calculés automatiquement et resteront modifiables. Vérifiez que votre contrat ne relève pas du régime spécifique des éléments préfabriqués.'))return;const stages=[['Ouverture du chantier',15],['Achèvement des fondations',25],['Achèvement des murs',40],['Mise hors d’eau',60],['Achèvement des cloisons et mise hors d’air',75],['Achèvement des équipements',95],['Réception – solde',100]];let previous=0;const records=stages.map(([stage,rate])=>{const cumulativeAmount=Number(contract.contract_price)*Number(rate)/100;const previousAmount=Number(contract.contract_price)*previous/100;const amount=Math.round(Math.max(0,cumulativeAmount-previousAmount-(Number(rate)===15?Number(contract.deposit_paid||0):0))*100)/100;previous=Number(rate);return {household_id:household.id,stage,milestone_rate:Number(rate),amount_due:amount,amount_paid:0,status:'planned'};});setBusy(true);try{const {error}=await supabase.from('builder_calls').insert(records);if(error)throw error;await load();setNotice('Trame CCMI standard créée. Vérifiez chaque montant et chaque jalon avec votre contrat signé.');}catch(e:any){setNotice(e.message||'Erreur lors de la création de l’échéancier.')}finally{setBusy(false)}}
  const chart=categories.map(c=>({name:c.length>13?c.slice(0,12)+'…':c,total:rows.expenses.filter(x=>x.category===c).reduce((s,x)=>s+Number(x.total_ttc),0)})).filter(x=>x.total>0);
- const add=(t:string)=>{
+ const add = (t: string) => {
   setEditId(null);
   setForm({
-    status:t==='quotes'?'received':
-    t==='expenses'?'pending':
-    t==='builder_calls'?'planned':
-    t==='reserved_works'?'to_do':undefined
+    status: t === 'quotes' ? 'received' :
+      t === 'expenses' ? 'pending' :
+      t === 'builder_calls' ? 'planned' :
+      t === 'reserved_works' ? 'to_do' :
+      t === 'diy_works' ? 'to_do' : undefined
   });
   setModal(t);
 };
@@ -313,6 +326,31 @@ table="expenses"/></>}
 </button><button className="danger-icon" onClick={()=>remove('builder_calls',c.id)}><Trash2 size={15}/></button></td></tr>)}</tbody></table>{!rows.builder_calls.length&&<div className="empty">Aucun appel de fonds enregistré. Vous pourrez saisir les étapes de votre échéancier ou les créer selon le contrat.</div>}</div></div><div className="panel"><div className="panel-head"><div><h3>Travaux réservés – réalisés par vos soins</h3><p>Suivi détaillé des matériaux, achats, main-d'œuvre, prestataires et avancement.</p></div><button className="primary" onClick={()=>add('reserved_works')}><Plus size={15}/> Ajouter un travail</button></div><DataTable rows={rows.reserved_works.map(w=>({...w,actual_total:Number(w.actual_amount||0)+Number(w.materials_cost||0)+Number(w.labor_cost||0)}))} cols={[["Travail","label"],["Budget prévu","estimated_budget","money"],["Matériaux","materials_cost","money"],["Main-d'œuvre","labor_cost","money"],["Total réel","actual_total","money"],["Avancement","status"]]} onDelete={(id:string)=>remove('reserved_works',id)}
 onEdit={edit}
 table="reserved_works"/></div></>}
+  {section==='diy'&&<>
+  <div className="section-header">
+    <div>
+      <h2>Mes travaux</h2>
+      <p>Organise les travaux que tu réalises toi-même, pièce par pièce.</p>
+    </div>
+    <button className="primary" onClick={()=>add('diy_works')}>
+      <Plus size={16}/> Ajouter un travail
+    </button>
+  </div>
+
+  <DataTable
+    rows={rows.diy_works||[]}
+    cols={[
+      ['Travail','title'],
+      ['Pièce','room'],
+      ['Statut','status','status'],
+      ['Date prévue','planned_date'],
+      ['Date réalisée','completed_date']
+    ]}
+    onDelete={(id:string)=>remove('diy_works',id)}
+    onEdit={edit}
+    table="diy_works"
+  />
+</>}
  {section==='companies'&&<><div className="panel"><h3>Annuaire des entreprises</h3><p className="muted">Les entreprises sont ajoutées à partir des devis et factures.</p><DataTable rows={rows.companies} cols={[['Entreprise','name'],['Contact','contact_name'],['Téléphone','phone'],['E-mail','email'],['Poste','category']]} onDelete={(id:string)=>remove('companies',id)}/></div></>}
  {section==='documents'&&<><div className="panel"><div className="panel-head"><div><h3>Documents du projet</h3><p>PDF, devis, factures et contrats — espace privé partagé.</p></div><label className="upload-btn"><Upload size={16}/> Importer un fichier<input type="file" accept=".pdf,.png,.jpg,.jpeg" onChange={e=>setUpload(e.target.files?.[0]||null)} hidden/></label></div>{upload&&<div className="upload-confirm">   <span>{upload.name}</span>   <select     value={documentCategory}     onChange={e=>setDocumentCategory(e.target.value)}   >     {documentCategories.map(c=><option key={c} value={c}>{c}</option>)}   </select>   <button className="primary" onClick={uploadFile} disabled={busy}>Envoyer</button> </div>}<div className="document-list">{rows.documents.map(d=><div className="list-row" key={d.id}><div><b>{d.file_name}</b><small>{d.category||'Autres'} · {(Number(d.size_bytes)/1024).toFixed(0)} Ko · {date(d.created_at?.slice(0,10))}</small></div><div className="row-actions"><button className="secondary" onClick={()=>openDoc(d)}>Ouvrir</button> <button className="secondary" onClick={()=>editDocument(d)}>Modifier</button><label className="secondary">
   Remplacer le PDF
@@ -329,7 +367,46 @@ table="reserved_works"/></div></>}
   />
 </label><button className="danger-icon" onClick={()=>removeDocument(d)}><Trash2 size={16}/></button></div></div>)}{!rows.documents.length&&<div className="empty">Aucun document importé.</div>}</div></div></>}
  <footer>Maison Pilot · Vos données sont hébergées dans votre espace privé Supabase.</footer></main>
- {modal&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setModal('')}}><form className="modal" onSubmit={save}><div className="modal-head"><h2>{editId ? 'Modifier ' : 'Nouveau '}{modal==='quotes'?'devis':modal==='expenses'?'facture / dépense':modal==='budget_items'?'poste budgétaire':modal==='builder_contracts'?'contrat CCMI':modal==='builder_calls'?'appel de fonds':modal==='reserved_works'?'travail réservé':'prêt'}</h2><button type="button" className="icon-btn" onClick={()=>setModal('')}><X/></button></div>{modal==='quotes'&&<><Field label="Entreprise" name="company_name" form={form} set={setForm} required/><Field label="Intitulé / référence" name="reference" form={form} set={setForm}/><SelectField label="Corps de métier" name="category" options={categories} form={form} set={setForm}/><Field label="Date du devis" name="quote_date" type="date" form={form} set={setForm}/><Field label="Montant TTC (€)" name="total_ttc" type="number" form={form} set={setForm} required/><SelectField label="Statut" name="status" options={['received','accepted','rejected']} labels={statusLabels} form={form} set={setForm}/></>}{modal==='expenses'&&<><Field label="Entreprise" name="company_name" form={form} set={setForm}/><Field label="Libellé / référence facture" name="reference" form={form} set={setForm} required/><SelectField label="Corps de métier" name="category" options={categories} form={form} set={setForm}/><Field label="Date de facture" name="invoice_date" type="date" form={form} set={setForm}/><Field label="Date d'échéance" name="due_date" type="date" form={form} set={setForm}/><Field label="Montant TTC (€)" name="total_ttc" type="number" form={form} set={setForm} required/><Field label="Montant déjà payé (€)" name="amount_paid" type="number" form={form} set={setForm}/><SelectField label="Statut" name="status" options={['pending','partial','paid']} labels={statusLabels} form={form} set={setForm}/></>}{modal==='budget_items'&&<><SelectField label="Corps de métier" name="category" options={categories} form={form} set={setForm}/><Field label="Détail du poste" name="label" form={form} set={setForm} required/><Field label="Budget prévisionnel TTC (€)" name="planned_amount" type="number" form={form} set={setForm} required/><Field label="Notes" name="notes" form={form} set={setForm}/></>}{modal==='loans'&&<><Field label="Nom du prêt" name="name" form={form} set={setForm} required/><SelectField label="Type de prêt" name="loan_type" options={['Prêt immobilier','Prêt terrain','Prêt à taux zéro','Prêt travaux','Autre']} form={form} set={setForm}/><Field label="Montant initial (€)" name="initial_amount" type="number" form={form} set={setForm} required/><Field label="Capital restant dû (€)" name="remaining_capital" type="number" form={form} set={setForm} required/><Field label="Taux nominal annuel (%)" name="annual_rate" type="number" form={form} set={setForm}/><Field label="Durée (mois)" name="duration_months" type="number" form={form} set={setForm}/><Field label="Mensualité hors assurance (€)" name="monthly_payment" type="number" form={form} set={setForm}/><Field label="Assurance mensuelle (€)" name="insurance_monthly" type="number" form={form} set={setForm}/><Field label="Date de début" name="start_date" type="date" form={form} set={setForm}/><Field label="Fin estimée" name="end_date" type="date" form={form} set={setForm}/><Field label="Prochaine échéance" name="next_payment_date" type="date" form={form} set={setForm}/></>}{modal==='builder_contracts'&&<><Field label="Nom du constructeur" name="builder_name" form={form} set={setForm} required/><Field label="Référence du contrat CCMI" name="contract_reference" form={form} set={setForm}/><Field label="Prix total du contrat TTC (€)" name="contract_price" type="number" form={form} set={setForm} required/><Field label="Dépôt de garantie déjà versé (€)" name="deposit_paid" type="number" form={form} set={setForm}/><Field label="Date de signature" name="contract_date" type="date" form={form} set={setForm}/><Field label="Date prévisionnelle de livraison" name="expected_delivery_date" type="date" form={form} set={setForm}/><Field label="Notes / avenants" name="notes" form={form} set={setForm}/></>}{modal==='builder_calls'&&<><SelectField label="Étape du chantier" name="stage" options={['Ouverture du chantier','Achèvement des fondations','Achèvement des murs','Mise hors d’eau','Achèvement des cloisons et mise hors d’air','Achèvement des équipements','Réception des travaux','Autre']} form={form} set={setForm}/><Field label="Pourcentage cumulé indiqué au contrat (%)" name="milestone_rate" type="number" form={form} set={setForm}/><Field label="Montant de l'appel TTC (€)" name="amount_due" type="number" form={form} set={setForm} required/><Field label="Montant déjà réglé (€)" name="amount_paid" type="number" form={form} set={setForm}/><Field label="Date d'exigibilité" name="due_date" type="date" form={form} set={setForm}/><SelectField label="Prêt associé (déblocage)" name="loan_id" options={["",...rows.loans.map((l:Row)=>l.id)]} labels={{"":"Aucun prêt associé",...Object.fromEntries(rows.loans.map((l:Row)=>[l.id,l.name]))}} form={form} set={setForm}/><SelectField label="Statut" name="status" options={['planned','partial','paid']} labels={{planned:'À régler',partial:'Partiellement payé',paid:'Payé'}} form={form} set={setForm}/><SelectField label="Justificatif associé" name="document_id" options={["",...rows.documents.map((d:Row)=>d.id)]} labels={{"":"Aucun document associé",...Object.fromEntries(rows.documents.map((d:Row)=>[d.id,d.file_name]))}} form={form} set={setForm}/><Field label="Référence du déblocage bancaire / notes" name="notes" form={form} set={setForm}/></>}{modal==='reserved_works'&&<><Field label="Intitulé du travail" name="label" form={form} set={setForm} required/><Field label="Description / pièces concernées" name="description" form={form} set={setForm}/><Field label="Budget estimé (€)" name="estimated_budget" type="number" form={form} set={setForm}/><Field label="Coût des matériaux (€)" name="materials_cost" type="number" form={form} set={setForm}/><Field label="Coût main-d'œuvre / sous-traitance (€)" name="labor_cost" type="number" form={form} set={setForm}/><Field label="Autres dépenses réelles (€)" name="actual_amount" type="number" form={form} set={setForm}/><Field label="Fournisseur / entreprise" name="supplier_name" form={form} set={setForm}/><SelectField label="Avancement" name="status" options={['to_do','in_progress','done']} labels={{to_do:'À faire',in_progress:'En cours',done:'Terminé'}} form={form} set={setForm}/><Field label="Date prévue" name="planned_date" type="date" form={form} set={setForm}/><SelectField label="Facture / justificatif associé" name="document_id" options={["",...rows.documents.map((d:Row)=>d.id)]} labels={{"":"Aucun document associé",...Object.fromEntries(rows.documents.map((d:Row)=>[d.id,d.file_name]))}} form={form} set={setForm}/><Field label="Notes" name="notes" form={form} set={setForm}/></>}<div className="modal-actions"><button type="button" className="secondary" onClick={()=>setModal('')}>Annuler</button><button className="primary" disabled={busy}>{busy?'Enregistrement…':'Enregistrer'}</button></div></form></div>}
+ {modal&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setModal('')}}><form className="modal" onSubmit={save}><div className="modal-head"><h2>{editId ? 'Modifier ' : 'Nouveau '}{modal==='quotes'?'devis':modal==='expenses'?'facture / dépense':modal==='budget_items'?'poste budgétaire':modal==='builder_contracts'?'contrat CCMI':modal==='builder_calls'?'appel de fonds':modal==='reserved_works'?'travail réservé':modal==='diy_works'?'travail personnel':'prêt'}</h2><button type="button" className="icon-btn" onClick={()=>setModal('')}><X/></button></div>
+  {modal==='diy_works'&&<>
+  <Field label="Nom du travail">
+    <input value={form.title||''} onChange={e=>setForm({...form,title:e.target.value})} required />
+  </Field>
+
+  <Field label="Description">
+    <textarea value={form.description||''} onChange={e=>setForm({...form,description:e.target.value})} />
+  </Field>
+
+  <Field label="Pièce concernée">
+    <select value={form.room||'Autres'} onChange={e=>setForm({...form,room:e.target.value})}>
+      {diyRooms.map(room=><option key={room} value={room}>{room}</option>)}
+    </select>
+  </Field>
+
+  <Field label="Statut">
+    <select value={form.status||'to_do'} onChange={e=>setForm({...form,status:e.target.value})}>
+      <option value="to_do">À faire</option>
+      <option value="in_progress">En cours</option>
+      <option value="done">Terminé</option>
+    </select>
+  </Field>
+
+  <Field label="Date prévue">
+    <input type="date" value={form.planned_date||''} onChange={e=>setForm({...form,planned_date:e.target.value||null})} />
+  </Field>
+
+  <Field label="Date de réalisation">
+    <input type="date" value={form.completed_date||''} onChange={e=>setForm({...form,completed_date:e.target.value||null})} />
+  </Field>
+
+  <Field label="Devis associé">
+    <select value={form.quote_id||''} onChange={e=>setForm({...form,quote_id:e.target.value||null})}>
+      <option value="">Aucun devis associé</option>
+      {(rows.quotes||[]).map(q=><option key={q.id} value={q.id}>{q.company_name||q.reference||'Devis'} — {money(Number(q.total_ttc||0))}</option>)}
+    </select>
+  </Field>
+</>}
+  {modal==='quotes'&&<><Field label="Entreprise" name="company_name" form={form} set={setForm} required/><Field label="Intitulé / référence" name="reference" form={form} set={setForm}/><SelectField label="Corps de métier" name="category" options={categories} form={form} set={setForm}/><Field label="Date du devis" name="quote_date" type="date" form={form} set={setForm}/><Field label="Montant TTC (€)" name="total_ttc" type="number" form={form} set={setForm} required/><SelectField label="Statut" name="status" options={['received','accepted','rejected']} labels={statusLabels} form={form} set={setForm}/></>}{modal==='expenses'&&<><Field label="Entreprise" name="company_name" form={form} set={setForm}/><Field label="Libellé / référence facture" name="reference" form={form} set={setForm} required/><SelectField label="Corps de métier" name="category" options={categories} form={form} set={setForm}/><Field label="Date de facture" name="invoice_date" type="date" form={form} set={setForm}/><Field label="Date d'échéance" name="due_date" type="date" form={form} set={setForm}/><Field label="Montant TTC (€)" name="total_ttc" type="number" form={form} set={setForm} required/><Field label="Montant déjà payé (€)" name="amount_paid" type="number" form={form} set={setForm}/><SelectField label="Statut" name="status" options={['pending','partial','paid']} labels={statusLabels} form={form} set={setForm}/></>}{modal==='budget_items'&&<><SelectField label="Corps de métier" name="category" options={categories} form={form} set={setForm}/><Field label="Détail du poste" name="label" form={form} set={setForm} required/><Field label="Budget prévisionnel TTC (€)" name="planned_amount" type="number" form={form} set={setForm} required/><Field label="Notes" name="notes" form={form} set={setForm}/></>}{modal==='loans'&&<><Field label="Nom du prêt" name="name" form={form} set={setForm} required/><SelectField label="Type de prêt" name="loan_type" options={['Prêt immobilier','Prêt terrain','Prêt à taux zéro','Prêt travaux','Autre']} form={form} set={setForm}/><Field label="Montant initial (€)" name="initial_amount" type="number" form={form} set={setForm} required/><Field label="Capital restant dû (€)" name="remaining_capital" type="number" form={form} set={setForm} required/><Field label="Taux nominal annuel (%)" name="annual_rate" type="number" form={form} set={setForm}/><Field label="Durée (mois)" name="duration_months" type="number" form={form} set={setForm}/><Field label="Mensualité hors assurance (€)" name="monthly_payment" type="number" form={form} set={setForm}/><Field label="Assurance mensuelle (€)" name="insurance_monthly" type="number" form={form} set={setForm}/><Field label="Date de début" name="start_date" type="date" form={form} set={setForm}/><Field label="Fin estimée" name="end_date" type="date" form={form} set={setForm}/><Field label="Prochaine échéance" name="next_payment_date" type="date" form={form} set={setForm}/></>}{modal==='builder_contracts'&&<><Field label="Nom du constructeur" name="builder_name" form={form} set={setForm} required/><Field label="Référence du contrat CCMI" name="contract_reference" form={form} set={setForm}/><Field label="Prix total du contrat TTC (€)" name="contract_price" type="number" form={form} set={setForm} required/><Field label="Dépôt de garantie déjà versé (€)" name="deposit_paid" type="number" form={form} set={setForm}/><Field label="Date de signature" name="contract_date" type="date" form={form} set={setForm}/><Field label="Date prévisionnelle de livraison" name="expected_delivery_date" type="date" form={form} set={setForm}/><Field label="Notes / avenants" name="notes" form={form} set={setForm}/></>}{modal==='builder_calls'&&<><SelectField label="Étape du chantier" name="stage" options={['Ouverture du chantier','Achèvement des fondations','Achèvement des murs','Mise hors d’eau','Achèvement des cloisons et mise hors d’air','Achèvement des équipements','Réception des travaux','Autre']} form={form} set={setForm}/><Field label="Pourcentage cumulé indiqué au contrat (%)" name="milestone_rate" type="number" form={form} set={setForm}/><Field label="Montant de l'appel TTC (€)" name="amount_due" type="number" form={form} set={setForm} required/><Field label="Montant déjà réglé (€)" name="amount_paid" type="number" form={form} set={setForm}/><Field label="Date d'exigibilité" name="due_date" type="date" form={form} set={setForm}/><SelectField label="Prêt associé (déblocage)" name="loan_id" options={["",...rows.loans.map((l:Row)=>l.id)]} labels={{"":"Aucun prêt associé",...Object.fromEntries(rows.loans.map((l:Row)=>[l.id,l.name]))}} form={form} set={setForm}/><SelectField label="Statut" name="status" options={['planned','partial','paid']} labels={{planned:'À régler',partial:'Partiellement payé',paid:'Payé'}} form={form} set={setForm}/><SelectField label="Justificatif associé" name="document_id" options={["",...rows.documents.map((d:Row)=>d.id)]} labels={{"":"Aucun document associé",...Object.fromEntries(rows.documents.map((d:Row)=>[d.id,d.file_name]))}} form={form} set={setForm}/><Field label="Référence du déblocage bancaire / notes" name="notes" form={form} set={setForm}/></>}{modal==='reserved_works'&&<><Field label="Intitulé du travail" name="label" form={form} set={setForm} required/><Field label="Description / pièces concernées" name="description" form={form} set={setForm}/><Field label="Budget estimé (€)" name="estimated_budget" type="number" form={form} set={setForm}/><Field label="Coût des matériaux (€)" name="materials_cost" type="number" form={form} set={setForm}/><Field label="Coût main-d'œuvre / sous-traitance (€)" name="labor_cost" type="number" form={form} set={setForm}/><Field label="Autres dépenses réelles (€)" name="actual_amount" type="number" form={form} set={setForm}/><Field label="Fournisseur / entreprise" name="supplier_name" form={form} set={setForm}/><SelectField label="Avancement" name="status" options={['to_do','in_progress','done']} labels={{to_do:'À faire',in_progress:'En cours',done:'Terminé'}} form={form} set={setForm}/><Field label="Date prévue" name="planned_date" type="date" form={form} set={setForm}/><SelectField label="Facture / justificatif associé" name="document_id" options={["",...rows.documents.map((d:Row)=>d.id)]} labels={{"":"Aucun document associé",...Object.fromEntries(rows.documents.map((d:Row)=>[d.id,d.file_name]))}} form={form} set={setForm}/><Field label="Notes" name="notes" form={form} set={setForm}/></>}<div className="modal-actions"><button type="button" className="secondary" onClick={()=>setModal('')}>Annuler</button><button className="primary" disabled={busy}>{busy?'Enregistrement…':'Enregistrer'}</button></div></form></div>}
  {editingDocument&&<div className="modal-backdrop">
   <div className="modal">
     <div className="modal-head">

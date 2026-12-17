@@ -119,7 +119,31 @@ setEditId(null);
 setNotice(editId ? 'Modification enregistrée.' : 'Enregistrement effectué.');
 await load();
  }catch(e:any){setNotice(e.message)}finally{setBusy(false)}}
- async function remove(table:string,id:string){if(!supabase||!confirm('Supprimer cet élément ?'))return;const {error}=await supabase.from(table).delete().eq('id',id);if(error)setNotice(error.message);else load()}
+ async function remove(table:string,id:string){
+  if(!supabase)return;
+
+  const confirmed=confirm(
+    'Attention : cette suppression est définitive.\n\nVoulez-vous vraiment supprimer cet élément ?'
+  );
+
+  if(!confirmed)return;
+
+  setBusy(true);
+
+  try{
+    const {error}=await supabase.from(table).delete().eq('id',id);
+
+    if(error)throw error;
+
+    setNotice('Élément supprimé avec succès.');
+    await load();
+
+  }catch(e:any){
+    setNotice(e.message||'Erreur lors de la suppression.');
+  }finally{
+    setBusy(false);
+  }
+}
  async function uploadFile(){if(!supabase||!household||!upload)return;setBusy(true);try{const path=`${household.id}/${crypto.randomUUID()}-${upload.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;const {error:upErr}=await supabase.storage.from('house-documents').upload(path,upload);if(upErr)throw upErr;const {error}=await supabase.from('documents').insert({household_id:household.id,file_name:upload.name,storage_path:path,mime_type:upload.type,size_bytes:upload.size});if(error)throw error;setUpload(null);await load();setNotice('Document ajouté.')}catch(e:any){setNotice(e.message)}finally{setBusy(false)}}
  async function openDoc(doc:Row){if(!supabase)return;const {data,error}=await supabase.storage.from('house-documents').createSignedUrl(doc.storage_path,60);if(error)setNotice(error.message);else window.open(data.signedUrl,'_blank','noopener')}
  async function updateBudget(){if(!supabase||!household)return;const v=prompt('Budget global TTC (€)',String(budget||''));if(v===null)return;const {error}=await supabase.from('households').update({budget_total:Number(v)}).eq('id',household.id);if(error)setNotice(error.message);else load()}

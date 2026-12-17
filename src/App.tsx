@@ -404,16 +404,7 @@ table="expenses"/></>}
 </button><button className="danger-icon" onClick={()=>remove('builder_calls',c.id)}><Trash2 size={15}/></button></td></tr>)}</tbody></table>{!rows.builder_calls.length&&<div className="empty">Aucun appel de fonds enregistré. Vous pourrez saisir les étapes de votre échéancier ou les créer selon le contrat.</div>}</div></div><div className="panel"><div className="panel-head"><div><h3>Travaux réservés – réalisés par vos soins</h3><p>Suivi détaillé des matériaux, achats, main-d'œuvre, prestataires et avancement.</p></div><button className="primary" onClick={()=>add('reserved_works')}><Plus size={15}/> Ajouter un travail</button></div><DataTable rows={rows.reserved_works.map(w=>({...w,actual_total:Number(w.actual_amount||0)+Number(w.materials_cost||0)+Number(w.labor_cost||0)}))} cols={[["Travail","label"],["Budget prévu","estimated_budget","money"],["Matériaux","materials_cost","money"],["Main-d'œuvre","labor_cost","money"],["Total réel","actual_total","money"],["Avancement","status"]]} onDelete={(id:string)=>remove('reserved_works',id)}
 onEdit={edit}
 table="reserved_works"/></div></>}
-  {section==='diy'&&<>
-  <div className="section-header">
-    <div>
-      <h2>Mes travaux</h2>
-      <p>Organise les travaux que tu réalises toi-même, pièce par pièce.</p>
-    </div>
-    <button className="primary" onClick={()=>add('diy_works')}>
-      <Plus size={16}/> Ajouter un travail
-    </button>
-  </div>
+ 
 
 {section==='diy'&&<>
   <div className="section-header">
@@ -478,7 +469,7 @@ table="reserved_works"/></div></>}
     })}
   </div>
 </>}
-</>}
+
  {section==='companies'&&<><div className="panel"><h3>Annuaire des entreprises</h3><p className="muted">Les entreprises sont ajoutées à partir des devis et factures.</p><DataTable rows={rows.companies} cols={[['Entreprise','name'],['Contact','contact_name'],['Téléphone','phone'],['E-mail','email'],['Poste','category']]} onDelete={(id:string)=>remove('companies',id)}/></div></>}
  {section==='documents'&&<><div className="panel"><div className="panel-head"><div><h3>Documents du projet</h3><p>PDF, devis, factures et contrats — espace privé partagé.</p></div><label className="upload-btn"><Upload size={16}/> Importer un fichier<input type="file" accept=".pdf,.png,.jpg,.jpeg" onChange={e=>setUpload(e.target.files?.[0]||null)} hidden/></label></div>{upload&&<div className="upload-confirm">   <span>{upload.name}</span>   <select     value={documentCategory}     onChange={e=>setDocumentCategory(e.target.value)}   >     {documentCategories.map(c=><option key={c} value={c}>{c}</option>)}   </select>   <button className="primary" onClick={uploadFile} disabled={busy}>Envoyer</button> </div>}<div className="document-list">{rows.documents.map(d=><div className="list-row" key={d.id}><div><b>{d.file_name}</b><small>{d.category||'Autres'} · {(Number(d.size_bytes)/1024).toFixed(0)} Ko · {date(d.created_at?.slice(0,10))}</small></div><div className="row-actions"><button className="secondary" onClick={()=>openDoc(d)}>Ouvrir</button> <button className="secondary" onClick={()=>editDocument(d)}>Modifier</button><label className="secondary">
   Remplacer le PDF

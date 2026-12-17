@@ -406,73 +406,215 @@ onEdit={edit}
 table="reserved_works"/></div></>}
  
 
+
 {section==='diy'&&<>
   <div className="section-header">
     <div>
       <h2>Mes travaux</h2>
-      <p>Organise les travaux que tu réalises toi-même, pièce par pièce.</p>
+      <p>Le suivi de tous tes travaux personnels, pièce par pièce.</p>
     </div>
     <button className="primary" onClick={()=>add('diy_works')}>
       <Plus size={16}/> Ajouter un travail
     </button>
   </div>
 
-  <div className="cards-grid">
-    {(rows.diy_works||[]).map((work:Row)=> {
-      const materials=(rows.diy_materials||[]).filter(
-        (m:Row)=>m.work_id===work.id
-      );
-
-      return (
-        <div className="card" key={work.id}>
-          <h3>{work.title}</h3>
-          <p>{work.room} · {statusLabels[work.status]||work.status}</p>
-          {work.description&&<p>{work.description}</p>}
-
-          <h4>Matériaux</h4>
-
-          {materials.map((material:Row)=>(
-            <div key={material.id}>
-              <strong>{material.name}</strong>
-              <p>
-                {material.quantity} {material.unit} × {money(Number(material.unit_price||0))}
-              </p>
-              <button className="secondary" onClick={()=>editMaterial(material)}>
-                Modifier
-              </button>
-              <button className="danger-icon" onClick={()=>removeMaterial(material.id)}>
-                <Trash2 size={15}/>
-              </button>
-            </div>
-          ))}
-
-          <p>
-            Total matériaux : <strong>
-              {money(materials.reduce(
-                (total:number,m:Row)=>total+Number(m.quantity||0)*Number(m.unit_price||0),0
-              ))}
-            </strong>
-          </p>
-
-          
-<div style={{display:'flex',gap:'10px',alignItems:'stretch',marginTop:'12px'}}>
-  <button className="primary" onClick={()=>addMaterial(work.id)} style={{flex:1}}>
-    <Plus size={16}/> Ajouter un matériau
-  </button>
-  <button className="secondary" onClick={()=>edit('diy_works',work)} style={{flex:1}}>
-    Modifier le travail
-  </button>
-</div>
-
-          <button className="danger-icon" onClick={()=>remove('diy_works',work.id)}>
-            <Trash2 size={15}/>
-          </button>
-        </div>
-      );
-    })}
+  <div style={{
+    display:'grid',
+    gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',
+    gap:'14px',
+    marginBottom:'24px'
+  }}>
+    {[
+      {label:'Travaux prévus',value:(rows.diy_works||[]).length},
+      {label:'En cours',value:(rows.diy_works||[]).filter((w:Row)=>w.status==='in_progress').length},
+      {label:'Terminés',value:(rows.diy_works||[]).filter((w:Row)=>w.status==='done').length}
+    ].map((item,i)=>(
+      <div key={item.label} className="card" style={{margin:0}}>
+        <p style={{margin:0,color:'#879786',fontSize:'13px'}}>{item.label}</p>
+        <h2 style={{fontSize:'28px',margin:'8px 0 0'}}>{item.value}</h2>
+      </div>
+    ))}
   </div>
-</>}
 
+  {Array.from(new Set((rows.diy_works||[]).map((w:Row)=>w.room||'Autres'))).map((room:any)=> {
+    const works=(rows.diy_works||[]).filter((w:Row)=>(w.room||'Autres')===room);
+    const completed=works.filter((w:Row)=>w.status==='done').length;
+    const progress=works.length ? Math.round(completed/works.length*100) : 0;
+
+    const roomIcons:Record<string,string>={
+      'Cuisine':'🍽️',
+      'Salon / séjour':'🛋️',
+      'Chambre 1':'🛏️',
+      'Chambre 2':'🛏️',
+      'Chambre 3':'🛏️',
+      'Salle de bain':'🛁',
+      'WC':'🚽',
+      'Garage':'🧰',
+      'Extérieur':'🌳',
+      'Autres':'🏠'
+    };
+
+    return (
+      <div key={room} style={{marginBottom:'26px'}}>
+        <div style={{
+          display:'flex',
+          alignItems:'center',
+          gap:'12px',
+          marginBottom:'14px'
+        }}>
+          <div style={{
+            width:'48px',
+            height:'48px',
+            borderRadius:'14px',
+            background:'#e8eee7',
+            display:'flex',
+            alignItems:'center',
+            justifyContent:'center',
+            fontSize:'25px'
+          }}>
+            {roomIcons[room]||'🏠'}
+          </div>
+          <div style={{flex:1}}>
+            <h3 style={{margin:'0 0 4px'}}>{room}</h3>
+            <p style={{margin:0,fontSize:'13px',color:'#879786'}}>
+              {works.length} travail{works.length>1?'s':''} · {completed} terminé{completed>1?'s':''}
+            </p>
+          </div>
+          <strong style={{color:'#52665a'}}>{progress}%</strong>
+        </div>
+
+        <div style={{
+          height:'7px',
+          background:'#e9e8df',
+          borderRadius:'10px',
+          overflow:'hidden',
+          marginBottom:'14px'
+        }}>
+          <div style={{
+            width:`${progress}%`,
+            height:'100%',
+            background:'#879786',
+            borderRadius:'10px'
+          }}/>
+        </div>
+
+        <div className="cards-grid">
+          {works.map((work:Row)=> {
+            const materials=(rows.diy_materials||[]).filter(
+              (m:Row)=>m.work_id===work.id
+            );
+            const total=materials.reduce(
+              (sum:number,m:Row)=>sum+Number(m.quantity||0)*Number(m.unit_price||0),0
+            );
+
+            return (
+              <div className="card" key={work.id} style={{
+                borderTop:'4px solid #879786',
+                display:'flex',
+                flexDirection:'column'
+              }}>
+                <div style={{
+                  display:'flex',
+                  justifyContent:'space-between',
+                  alignItems:'flex-start',
+                  gap:'8px'
+                }}>
+                  <h3 style={{marginTop:0}}>{work.title}</h3>
+                  <span className="status">
+                    {statusLabels[work.status]||work.status}
+                  </span>
+                </div>
+
+                {work.description&&<p>{work.description}</p>}
+
+                <div style={{
+                  background:'#f8f7f2',
+                  borderRadius:'10px',
+                  padding:'12px',
+                  margin:'10px 0'
+                }}>
+                  <p style={{margin:'0 0 5px',fontSize:'12px',color:'#879786'}}>
+                    COÛT DES MATÉRIAUX
+                  </p>
+                  <strong style={{fontSize:'20px',color:'#52665a'}}>
+                    {money(total)}
+                  </strong>
+                  <p style={{margin:'5px 0 0',fontSize:'12px',color:'#879786'}}>
+                    {materials.length} matériau{materials.length>1?'x':''}
+                  </p>
+                </div>
+
+                {materials.length>0&&<>
+                  <h4>Matériaux</h4>
+                  {materials.map((material:Row)=>(
+                    <div key={material.id} style={{
+                      padding:'9px 0',
+                      borderBottom:'1px solid #e9e8df'
+                    }}>
+                      <div style={{
+                        display:'flex',
+                        justifyContent:'space-between',
+                        gap:'8px',
+                        alignItems:'center'
+                      }}>
+                        <strong>{material.name}</strong>
+                        <strong>{money(Number(material.quantity||0)*Number(material.unit_price||0))}</strong>
+                      </div>
+                      <p style={{fontSize:'12px',margin:'4px 0'}}>
+                        {material.quantity} {material.unit} × {money(Number(material.unit_price||0))}
+                      </p>
+                      <div style={{display:'flex',gap:'8px',marginTop:'6px'}}>
+                        <button className="secondary" onClick={()=>editMaterial(material)}>
+                          Modifier
+                        </button>
+                        <button className="danger-icon" onClick={()=>removeMaterial(material.id)}>
+                          <Trash2 size={15}/>
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </>}
+
+                <div style={{
+                  display:'flex',
+                  gap:'10px',
+                  marginTop:'auto',
+                  paddingTop:'16px',
+                  alignItems:'stretch'
+                }}>
+                  <button className="primary" onClick={()=>addMaterial(work.id)} style={{flex:1}}>
+                    <Plus size={16}/> Ajouter un matériau
+                  </button>
+                  <button className="secondary" onClick={()=>edit('diy_works',work)} style={{flex:1}}>
+                    Modifier le travail
+                  </button>
+                </div>
+
+                <div style={{marginTop:'10px'}}>
+                  <button className="danger-icon" onClick={()=>remove('diy_works',work.id)}>
+                    <Trash2 size={15}/> Supprimer le travail
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  })}
+
+  {!(rows.diy_works||[]).length&&
+    <div className="card" style={{textAlign:'center',padding:'35px'}}>
+      <div style={{fontSize:'38px'}}>🏡</div>
+      <h3>Ton espace travaux est prêt !</h3>
+      <p>Ajoute ton premier travail pour commencer à organiser ton chantier.</p>
+      <button className="primary" onClick={()=>add('diy_works')}>
+        <Plus size={16}/> Ajouter un travail
+      </button>
+    </div>
+  }
+</>}
+  
  {section==='companies'&&<><div className="panel"><h3>Annuaire des entreprises</h3><p className="muted">Les entreprises sont ajoutées à partir des devis et factures.</p><DataTable rows={rows.companies} cols={[['Entreprise','name'],['Contact','contact_name'],['Téléphone','phone'],['E-mail','email'],['Poste','category']]} onDelete={(id:string)=>remove('companies',id)}/></div></>}
  {section==='documents'&&<><div className="panel"><div className="panel-head"><div><h3>Documents du projet</h3><p>PDF, devis, factures et contrats — espace privé partagé.</p></div><label className="upload-btn"><Upload size={16}/> Importer un fichier<input type="file" accept=".pdf,.png,.jpg,.jpeg" onChange={e=>setUpload(e.target.files?.[0]||null)} hidden/></label></div>{upload&&<div className="upload-confirm">   <span>{upload.name}</span>   <select     value={documentCategory}     onChange={e=>setDocumentCategory(e.target.value)}   >     {documentCategories.map(c=><option key={c} value={c}>{c}</option>)}   </select>   <button className="primary" onClick={uploadFile} disabled={busy}>Envoyer</button> </div>}<div className="document-list">{rows.documents.map(d=><div className="list-row" key={d.id}><div><b>{d.file_name}</b><small>{d.category||'Autres'} · {(Number(d.size_bytes)/1024).toFixed(0)} Ko · {date(d.created_at?.slice(0,10))}</small></div><div className="row-actions"><button className="secondary" onClick={()=>openDoc(d)}>Ouvrir</button> <button className="secondary" onClick={()=>editDocument(d)}>Modifier</button><label className="secondary">
   Remplacer le PDF

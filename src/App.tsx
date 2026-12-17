@@ -454,13 +454,16 @@ table="reserved_works"/></div></>}
             </strong>
           </p>
 
-          <button className="primary" onClick={()=>addMaterial(work.id)}>
-            <Plus size={16}/> Ajouter un matériau
-          </button>
+          
+<div style={{display:'flex',gap:'10px',alignItems:'stretch',marginTop:'12px'}}>
+  <button className="primary" onClick={()=>addMaterial(work.id)} style={{flex:1}}>
+    <Plus size={16}/> Ajouter un matériau
+  </button>
+  <button className="secondary" onClick={()=>edit('diy_works',work)} style={{flex:1}}>
+    Modifier le travail
+  </button>
+</div>
 
-          <button className="secondary" onClick={()=>edit('diy_works',work)}>
-            Modifier le travail
-          </button>
           <button className="danger-icon" onClick={()=>remove('diy_works',work.id)}>
             <Trash2 size={15}/>
           </button>

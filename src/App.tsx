@@ -441,18 +441,19 @@ table="reserved_works"/></div></>}
     const completed=works.filter((w:Row)=>w.status==='done').length;
     const progress=works.length ? Math.round(completed/works.length*100) : 0;
 
-    const roomIcons:Record<string,string>={
-      'Cuisine':'🍽️',
-      'Salon / séjour':'🛋️',
-      'Chambre 1':'🛏️',
-      'Chambre 2':'🛏️',
-      'Chambre 3':'🛏️',
-      'Salle de bain':'🛁',
-      'WC':'🚽',
-      'Garage':'🧰',
-      'Extérieur':'🌳',
-      'Autres':'🏠'
-    };
+   
+const roomImages:Record<string,string>={
+  'Cuisine':'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=800&q=80',
+  'Salon / séjour':'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=800&q=80',
+  'Chambre 1':'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=800&q=80',
+  'Chambre 2':'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=800&q=80',
+  'Chambre 3':'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=800&q=80',
+  'Salle de bain':'https://images.unsplash.com/photo-1620626011761-996317b8d101?w=800&q=80',
+  'WC':'https://images.unsplash.com/photo-1620626011761-996317b8d101?w=800&q=80',
+  'Garage':'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800&q=80',
+  'Extérieur':'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800&q=80',
+  'Autres':'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=800&q=80'
+};
 
     return (
       <div key={room} style={{marginBottom:'26px'}}>
@@ -472,7 +473,7 @@ table="reserved_works"/></div></>}
             justifyContent:'center',
             fontSize:'25px'
           }}>
-            {roomIcons[room]||'🏠'}
+            <img   src={roomImages[room]||roomImages['Autres']}   alt={room}   style={{width:'100%',height:'130px',objectFit:'cover',borderRadius:'12px'}} />
           </div>
           <div style={{flex:1}}>
             <h3 style={{margin:'0 0 4px'}}>{room}</h3>

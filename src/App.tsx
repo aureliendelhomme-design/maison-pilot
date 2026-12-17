@@ -9,6 +9,7 @@ export default function App(){
  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[authMode,setAuthMode]=useState<'login'|'signup'>('login');
  const [form,setForm]=useState<Row>({});
  const [activeWorkId,setActiveWorkId]=useState<string|null>(null);
+ const [selectedDiyRoom,setSelectedDiyRoom]=useState<string|null>(null);
 const [materialForm,setMaterialForm]=useState<Row>({});
 const [materialModal,setMaterialModal]=useState(false);
 const [materialEditId,setMaterialEditId]=useState<string|null>(null);

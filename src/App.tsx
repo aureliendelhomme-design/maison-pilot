@@ -139,7 +139,7 @@ function buildLoanSchedule(loan:Row){let balance=Number(loan.remaining_capital||
 function Logo(){
   return (
     <div className="logo">
-      <img src="/batihome-logo.png" alt="BatiHome" />
+      <img src="/src/batihome-logo.png" alt="BatiHome" />
     </div>
   );
 }

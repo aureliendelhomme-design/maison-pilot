@@ -83,7 +83,25 @@ async function load() {
       if (results[i].error) throw results[i].error;
       next[t] = results[i].data || [];
     });
+// Charger les lignes détaillées des travaux réservés
+const reservedWorkIds = (next.reserved_works || []).map(
+  (work: Row) => work.id
+);
 
+if (reservedWorkIds.length > 0) {
+  const { data: items, error: itemsError } = await db
+    .from('reserved_work_items')
+    .select('*')
+    .in('reserved_work_id', reservedWorkIds)
+    .order('created_at', { ascending: true });
+
+  if (itemsError) throw itemsError;
+
+  setReservedWorkItems(items || []);
+} else {
+  setReservedWorkItems([]);
+}
+   
     const workIds = (next.diy_works || []).map((work: Row) => work.id);  if (workIds.length > 0) {   const { data: materials, error: materialsError } = await db     .from('diy_materials')     .select('*')     .in('work_id', workIds)     .order('created_at', { ascending: true });    if (materialsError) throw materialsError;    next.diy_materials = materials || []; } else {   next.diy_materials = []; }  setRows(next);
 
   } catch (e: any) {

@@ -2,6 +2,7 @@ import {useEffect,useMemo,useState} from 'react';
 import {supabase,configured,money,date,categories,statusLabels} from './lib';
 import {Home,FileText,Receipt,Landmark,CalendarDays,Building2,FolderOpen,LogOut,Plus,Menu,X,Upload,Trash2,CheckCircle2,AlertCircle,Wallet,ChartNoAxesCombined,HardHat} from 'lucide-react';
 import {ResponsiveContainer,BarChart,Bar,XAxis,YAxis,Tooltip,CartesianGrid} from 'recharts';
+import logo from './batihome-logo.png';
 type Row=Record<string,any>;
 const nav=[['dashboard','Tableau de bord',Home],['budget','Budget détaillé',Wallet],['quotes','Devis',FileText],['expenses','Factures & dépenses',Receipt],['loans','Prêts bancaires',Landmark],['schedule','Échéances',CalendarDays],['constructor','Constructeur',HardHat],['diy','Mes travaux',Home],['companies','Entreprises',Building2],['documents','Documents',FolderOpen]] as const;
 export default function App(){
@@ -825,7 +826,7 @@ function buildLoanSchedule(loan:Row){let balance=Number(loan.remaining_capital||
 function Logo(){
   return (
     <div className="logo">
-      <img src="/src/batihome-logo.png" alt="BatiHome" />
+     <img src={logo} alt="BatiHome" />
     </div>
   );
 }

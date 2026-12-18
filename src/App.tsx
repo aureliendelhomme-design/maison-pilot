@@ -9,6 +9,7 @@ export default function App(){
  const [session,setSession]=useState<any>(null),[loading,setLoading]=useState(true),[section,setSection]=useState('dashboard'),[rows,setRows]=useState<Record<string,Row[]>>({quotes:[],expenses:[],loans:[],companies:[],documents:[],budget_items:[],builder_contracts:[],builder_calls:[],reserved_works:[],diy_works:[]}),[household,setHousehold]=useState<any>(null),[modal,setModal]=useState(''),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[mobile,setMobile]=useState(false);
  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[authMode,setAuthMode]=useState<'login'|'signup'>('login');
  const [form,setForm]=useState<Row>({});
+ const [reservedWorkItems,setReservedWorkItems]=useState<Row[]>([]);
  const [activeWorkId,setActiveWorkId]=useState<string|null>(null);
  const [selectedDiyRoom,setSelectedDiyRoom]=useState<string|null>(null);
 const [materialForm,setMaterialForm]=useState<Row>({});
